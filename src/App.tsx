@@ -1,4 +1,4 @@
-import {useState, useRef, useEffect} from "react";
+import {useState} from "react";
 import SidebarLeft from "./components/SidebarLeft.tsx";
 import CenterPreview from "./components/CenterPreview.tsx";
 import SidebarRight from "./components/SidebarRight.tsx";
@@ -46,85 +46,19 @@ export default function App() {
     const [inputValue, setInputValue] = useState("");
 
     // Resizable sidebars state
-    const [leftWidth, setLeftWidth] = useState<number>(288); // w-72
-    const [rightWidth, setRightWidth] = useState<number>(384); // w-96
+    const [leftWidth] = useState<number>(288); // w-72 (fixed)
+    const [rightWidth] = useState<number>(384); // w-96 (fixed)
     const [leftCollapsed, setLeftCollapsed] = useState<boolean>(false);
     const [rightCollapsed, setRightCollapsed] = useState<boolean>(false);
-    const leftPrev = useRef<number>(leftWidth);
-    const rightPrev = useRef<number>(rightWidth);
-    const resizing = useRef<"left" | "right" | null>(null);
-    const startX = useRef<number>(0);
-    const startWidth = useRef<number>(0);
 
-    const COLLAPSED_WIDTH = 44;
-    const MIN_WIDTH = 160;
-    const MAX_WIDTH = 800;
-
-    useEffect(() => {
-        const handleMouseMove = (e: MouseEvent) => {
-            if (!resizing.current) return;
-            const delta = e.clientX - startX.current;
-            if (resizing.current === "left") {
-                let nw = startWidth.current + delta;
-                nw = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, nw));
-                setLeftWidth(nw);
-                leftPrev.current = nw;
-            } else if (resizing.current === "right") {
-                let nw = startWidth.current - delta;
-                nw = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, nw));
-                setRightWidth(nw);
-                rightPrev.current = nw;
-            }
-        };
-
-        const handleMouseUp = () => {
-            resizing.current = null;
-            document.body.style.cursor = "";
-        };
-
-        window.addEventListener("mousemove", handleMouseMove);
-        window.addEventListener("mouseup", handleMouseUp);
-        return () => {
-            window.removeEventListener("mousemove", handleMouseMove);
-            window.removeEventListener("mouseup", handleMouseUp);
-        };
-    }, []);
-
-    const startResize = (side: "left" | "right") => (e: React.MouseEvent) => {
-        e.preventDefault();
-        resizing.current = side;
-        startX.current = e.clientX;
-        startWidth.current = side === "left" ? leftWidth : rightWidth;
-        // if collapsed, expand to previous width on start
-        if (side === "left" && leftCollapsed) {
-            setLeftCollapsed(false);
-            setLeftWidth(leftPrev.current || 288);
-        }
-        if (side === "right" && rightCollapsed) {
-            setRightCollapsed(false);
-            setRightWidth(rightPrev.current || 384);
-        }
-        document.body.style.cursor = "col-resize";
-    };
+    // collapsed width is represented by showing a floating button instead of a panel
 
     const toggleLeft = () => {
-        if (!leftCollapsed) {
-            leftPrev.current = leftWidth;
-            setLeftCollapsed(true);
-        } else {
-            setLeftCollapsed(false);
-            setLeftWidth(leftPrev.current || 288);
-        }
+        setLeftCollapsed((s) => !s);
     };
 
     const toggleRight = () => {
-        if (!rightCollapsed) {
-            rightPrev.current = rightWidth;
-            setRightCollapsed(true);
-        } else {
-            setRightCollapsed(false);
-            setRightWidth(rightPrev.current || 384);
-        }
+        setRightCollapsed((s) => !s);
     };
 
     const [messages, setMessages] = useState<Message[]>([
@@ -189,42 +123,58 @@ export default function App() {
 
     return (
         <div className="h-screen w-screen flex overflow-hidden bg-white font-sans">
-            <div style={{width: leftCollapsed ? COLLAPSED_WIDTH : leftWidth}} className="shrink-0">
-                <SidebarLeft
-                    isPdfUploaded={isPdfUploaded}
-                    pages={MOCK_PAGES}
-                    activePage={activePage}
-                    selectedPages={selectedPages}
-                    viewMode={viewMode}
-                    onActivatePage={handleActivatePage}
-                    onSelectPage={handleSelectPage}
-                    onViewModeChange={setViewMode}
-                    collapsed={leftCollapsed}
-                    onToggleCollapse={toggleLeft}
-                />
-            </div>
-
-            {/* left resizer */}
-            <div onMouseDown={startResize("left")} className="w-1 cursor-col-resize hover:bg-slate-200" />
+            {/* Left sidebar or floating opener */}
+            {!leftCollapsed ? (
+                <div style={{width: leftWidth}} className="shrink-0">
+                    <SidebarLeft
+                        isPdfUploaded={isPdfUploaded}
+                        pages={MOCK_PAGES}
+                        activePage={activePage}
+                        selectedPages={selectedPages}
+                        viewMode={viewMode}
+                        onActivatePage={handleActivatePage}
+                        onSelectPage={handleSelectPage}
+                        onViewModeChange={setViewMode}
+                        onToggleCollapse={toggleLeft}
+                    />
+                </div>
+            ) : (
+                <button
+                    onClick={toggleLeft}
+                    aria-label="Apri barra sinistra"
+                    className="fixed left-2 top-1/2 z-50 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-800 text-white flex items-center justify-center shadow-lg hover:bg-slate-700">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                        <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                </button>
+            )}
 
             <CenterPreview isPdfUploaded={isPdfUploaded} activePage={activePage} viewMode={viewMode} pages={MOCK_PAGES} />
 
-            {/* right resizer */}
-            <div onMouseDown={startResize("right")} className="w-1 cursor-col-resize hover:bg-slate-200" />
-
-            <div style={{width: rightCollapsed ? COLLAPSED_WIDTH : rightWidth}} className="shrink-0">
-                <SidebarRight
-                    messages={messages}
-                    inputValue={inputValue}
-                    onInputChange={setInputValue}
-                    onSend={handleSend}
-                    onUpload={handleUpload}
-                    isPdfUploaded={isPdfUploaded}
-                    isTyping={isTyping}
-                    collapsed={rightCollapsed}
-                    onToggleCollapse={toggleRight}
-                />
-            </div>
+            {/* Right sidebar or floating opener */}
+            {!rightCollapsed ? (
+                <div style={{width: rightWidth}} className="shrink-0">
+                    <SidebarRight
+                        messages={messages}
+                        inputValue={inputValue}
+                        onInputChange={setInputValue}
+                        onSend={handleSend}
+                        onUpload={handleUpload}
+                        isPdfUploaded={isPdfUploaded}
+                        isTyping={isTyping}
+                        onToggleCollapse={toggleRight}
+                    />
+                </div>
+            ) : (
+                <button
+                    onClick={toggleRight}
+                    aria-label="Apri barra destra"
+                    className="fixed right-2 top-1/2 z-50 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-800 text-white flex items-center justify-center shadow-lg hover:bg-slate-700">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                        <path d="M15 6l-6 6 6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                </button>
+            )}
         </div>
     );
 }
