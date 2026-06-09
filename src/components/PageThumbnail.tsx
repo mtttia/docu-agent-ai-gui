@@ -13,8 +13,10 @@ export default function PageThumbnail({page, isActive, isSelected, onSelect, onA
     return (
         <div
             className={`relative rounded-lg border cursor-pointer transition-all duration-150 overflow-hidden select-none ${
-                isActive ? "border-slate-400 ring-2 ring-slate-300 shadow-sm" : "border-slate-200 hover:border-slate-300 hover:shadow-sm"
-            } bg-white`}
+                isActive
+                    ? "border-slate-400 ring-2 ring-slate-300 shadow-sm dark:border-slate-500 dark:ring-slate-700"
+                    : "border-slate-200 hover:border-slate-300 hover:shadow-sm dark:border-slate-700"
+            } bg-white dark:bg-slate-900`}
             onClick={() => onActivate(page.id)}>
             <div className="p-2.5 pt-3 pb-7">
                 <div className="space-y-1.5">

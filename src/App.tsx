@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useState, useEffect} from "react";
 import SidebarLeft from "./components/SidebarLeft.tsx";
 import CenterPreview from "./components/CenterPreview.tsx";
 import SidebarRight from "./components/SidebarRight.tsx";
@@ -60,6 +60,33 @@ export default function App() {
     const toggleRight = () => {
         setRightCollapsed((s) => !s);
     };
+
+    // Sync UI with system dark mode preference
+    useEffect(() => {
+        if (typeof window === "undefined" || !window.matchMedia) return;
+        const mq = window.matchMedia("(prefers-color-scheme: dark)");
+        const apply = (isDark: boolean) => {
+            if (isDark) document.documentElement.classList.add("dark");
+            else document.documentElement.classList.remove("dark");
+        };
+        apply(mq.matches);
+        const handler = (e: MediaQueryListEvent) => apply(e.matches);
+        try {
+            mq.addEventListener("change", handler);
+        } catch (err) {
+            // Safari old API
+            // @ts-ignore
+            mq.addListener(handler);
+        }
+        return () => {
+            try {
+                mq.removeEventListener("change", handler);
+            } catch (err) {
+                // @ts-ignore
+                mq.removeListener(handler);
+            }
+        };
+    }, []);
 
     const [messages, setMessages] = useState<Message[]>([
         {
